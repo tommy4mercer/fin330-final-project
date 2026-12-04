@@ -50,11 +50,14 @@ elif trend == "Strong Downtrend" and rsi_signal != "Oversold":
 else:
     rec = "Hold"
 
-c1, c2, c3, c4 = st.columns(4)
+c1, c2, c3 = st.columns(3)
 c1.metric("Price", f"${price:.2f}")
-c2.metric("Trend", trend)
-c3.metric("RSI", f"{rsi_now:.1f}", rsi_signal)
-c4.metric("Volatility", f"{vol:.1%}", risk)
+c2.metric("20-day MA", f"${ma20.iloc[-1]:.2f}")
+c3.metric("50-day MA", f"${ma50.iloc[-1]:.2f}")
+c4, c5, c6 = st.columns(3)
+c4.metric("Trend", trend)
+c5.metric("RSI (14-day)", f"{rsi_now:.1f}", rsi_signal, delta_color="off")
+c6.metric("Volatility (20-day)", f"{vol:.1%}", f"{risk} risk", delta_color="off")
 st.line_chart(pd.DataFrame({"Close": close, "20-day MA": ma20, "50-day MA": ma50}))
 st.line_chart(rsi.rename("RSI"))
 st.subheader(f"Recommendation: {rec}")
