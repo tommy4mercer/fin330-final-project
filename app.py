@@ -16,7 +16,7 @@ def get_prices(tickers, period):
 
 # ---------------- PART 1: INDIVIDUAL STOCK ----------------
 st.header("Part 1: Individual Stock Analysis")
-ticker = st.text_input("Stock ticker", "AAPL").upper()
+ticker = st.text_input("Stock ticker", "KO").upper()
 close = get_prices([ticker], "6mo")[ticker]
 
 # Moving averages and trend
@@ -62,8 +62,8 @@ st.write(f"The stock is in a {trend.lower()}, RSI is {rsi_signal.lower()}, and v
 
 # ---------------- PART 2: PORTFOLIO ----------------
 st.header("Part 2: Portfolio Dashboard")
-stocks = st.text_input("Five stocks (comma separated)", "AAPL, MSFT, JPM, JNJ, XOM").upper().replace(" ", "").split(",")
-weights = [float(w) for w in st.text_input("Weights in % (comma separated)", "25, 20, 20, 20, 15").split(",")]
+stocks = st.text_input("Five stocks (comma separated)", "KO, PEP, WMT, COST, TGT").upper().replace(" ", "").split(",")
+weights = [float(w) for w in st.text_input("Weights in % (comma separated)", "20, 20, 20, 20, 20").split(",")]
 benchmark = st.text_input("Benchmark", "SPY").upper()
 rf = 0.04  # risk-free rate
 
