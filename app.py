@@ -71,28 +71,31 @@ if len(stocks) != 5 or len(weights) != 5 or sum(weights) != 100:
     st.error("Enter 5 stocks and 5 weights that add up to 100.")
     st.stop()
 
-prices = get_prices(stocks + [benchmark], "1y")
-returns = prices.pct_change().dropna()
-port = returns[stocks].dot(np.array(weights) / 100)  # portfolio daily returns
-bench = returns[benchmark]                           # benchmark daily returns
 
-port_total = (1 + port).prod() - 1
-bench_total = (1 + bench).prod() - 1
-port_vol = port.std() * np.sqrt(252)
-bench_vol = bench.std() * np.sqrt(252)
-port_sharpe = (port.mean() * 252 - rf) / port_vol
-bench_sharpe = (bench.mean() * 252 - rf) / bench_vol
+def stats(r):
+    # Total return, annualized volatility and Sharpe ratio for one series of daily returns
+    vol = r.std() * np.sqrt(252)
+    return pd.Series({"Total return": (1 + r).prod() - 1, "Volatility": vol,
+                      "Sharpe ratio": (r.mean() * 252 - rf) / vol})
 
-st.table(pd.DataFrame({
-    "Portfolio": [f"{port_total:.2%}", f"{port_vol:.2%}", f"{port_sharpe:.2f}"],
-    benchmark: [f"{bench_total:.2%}", f"{bench_vol:.2%}", f"{bench_sharpe:.2f}"],
-}, index=["Total return", "Annualized volatility", "Sharpe ratio"]))
-st.line_chart((1 + pd.DataFrame({"Portfolio": port, benchmark: bench})).cumprod())
+
+prices = get_prices(stocks + [benchmark], "1y")[stocks + [benchmark]]
+returns = prices.pct_change().dropna()                                # daily returns: each stock and benchmark
+returns["Portfolio"] = returns[stocks].dot(np.array(weights) / 100)  # portfolio daily returns
+results = returns.apply(stats).T                                      # one row per stock, benchmark, portfolio
+p, b = results.loc["Portfolio"], results.loc[benchmark]
+
+c1, c2, c3 = st.columns(3)
+c1.metric("Portfolio return", f"{p['Total return']:.2%}")
+c2.metric(f"{benchmark} return", f"{b['Total return']:.2%}")
+c3.metric("Relative performance", f"{p['Total return'] - b['Total return']:+.2%}")
+st.dataframe(results.style.format({"Total return": "{:.2%}", "Volatility": "{:.2%}", "Sharpe ratio": "{:.2f}"}))
+st.line_chart((1 + returns[["Portfolio", benchmark]]).cumprod())
 st.write("Daily returns (last 5 days)")
-st.dataframe(returns.tail())
+st.dataframe(returns.tail().style.format("{:.2%}"))
 
-result = "outperformed" if port_total > bench_total else "underperformed"
-st.write(f"The portfolio {result} {benchmark} by {abs(port_total - bench_total):.2%}. "
-         f"It was {'more' if port_vol > bench_vol else 'less'} risky, and its Sharpe ratio was "
-         f"{'higher' if port_sharpe > bench_sharpe else 'lower'}, so it was "
-         f"{'more' if port_sharpe > bench_sharpe else 'less'} efficient than the market.")
+result = "outperformed" if p["Total return"] > b["Total return"] else "underperformed"
+st.write(f"The portfolio {result} {benchmark} by {abs(p['Total return'] - b['Total return']):.2%}. "
+         f"It was {'more' if p['Volatility'] > b['Volatility'] else 'less'} risky, and its Sharpe ratio was "
+         f"{'higher' if p['Sharpe ratio'] > b['Sharpe ratio'] else 'lower'}, so it was "
+         f"{'more' if p['Sharpe ratio'] > b['Sharpe ratio'] else 'less'} efficient than the market.")
